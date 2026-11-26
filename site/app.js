@@ -325,6 +325,7 @@
     // an area can also appear as a copy in a neighbouring map (a ghost); the real box is the one that gets highlighted
     wrap.querySelectorAll('.node:not(.dup)').forEach((el) => { nodeEls[el.dataset.name] = el; });
     wrap.querySelectorAll('.node.dup').forEach((el) => { if (!nodeEls[el.dataset.name]) nodeEls[el.dataset.name] = el; });
+    markLinked();
     renderTabs();
     renderStrip();
     renderLevelBar();
@@ -655,6 +656,10 @@
   }
 
   // ---------------------------------------------------------------- jump to an area
+  let linkedArea = ''; // the area named in the address
+  function markLinked() {
+    Object.keys(nodeEls).forEach((n) => nodeEls[n].classList.toggle('linked', n === linkedArea));
+  }
   function goTo(name, pin) {
     const a = byName[name];
     if (!a) return;
@@ -978,7 +983,7 @@
     if (!m) return;
     let name = '';
     try { name = decodeURIComponent(m[1]); } catch (e) { return; }
-    if (Object.prototype.hasOwnProperty.call(byName, name)) { hideCard(); goTo(name); }
+    if (Object.prototype.hasOwnProperty.call(byName, name)) { linkedArea = name; markLinked(); hideCard(); goTo(name); }
   };
   renderPage(state.page).then(openLinked);
   window.addEventListener('hashchange', openLinked);

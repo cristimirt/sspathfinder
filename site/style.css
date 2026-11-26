@@ -293,6 +293,7 @@ h4 .ico, #legend .ico { width: 16px; height: 16px; } h4 .ico img, h4 .ico svg, #
 .node.event { --c: #6f747d !important; }
 .node.ghost { opacity: .55; }
 .node.found { animation: pop 1.3s ease 2; }
+.node.linked { animation: pop 1.3s ease infinite; } /* the area the address links to keeps flashing */
 @keyframes pop { 0%,100% { box-shadow: 0 0 0 1px #000, 0 4px 10px rgba(0,0,0,.45); } 50% { box-shadow: 0 0 0 4px var(--hl), 0 0 28px 8px rgba(255,217,128,.7); } }
 #map.focus .node:not(.hl):not(.me) { opacity: .35; }
 #map.routing .node:not(.route) { opacity: .3; }

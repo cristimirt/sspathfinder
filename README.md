@@ -13,7 +13,7 @@ Same structure as the Fallen Sword Path Finder (the in-game helper widget is dev
 - A left menu with one group per 100 levels, split into pages of about 40 areas (always starting on a level divisible by 5), and a "Go to level" box.
 - One section per **master realm** (the sector maps that the guide's "Stairway to Master Realm" tiles lead to: Taulin Rad Lands, Highridge Mines, Nargith Plain, ...), with its areas laid out in rows by distance from the sector map (ELK layered layout in `site/vendor/`, EPL-2.0) and a line for every stairway.
 - Hover or click an area for its card: creatures with their levels, and missions (wiki), shops, artifacts, portals and other buildings with their tiles (guide), every exit with its tile coordinates. Every area has Guide and Wiki links.
-- A link ending in `#area=<name>` opens the map on that area.
+- A link ending in `#area=<name>` opens the map on that area, which keeps flashing.
 - Search (`/`), creature search, drag-to-rearrange boxes, and a route finder (shortest path over stairs and sector maps, with the tile of every stairway).
 
 ## Data

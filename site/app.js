@@ -495,7 +495,7 @@
       // creatures
       const cr = a.creatures || [];
       h += section('Creatures (' + cr.length + ')', '', cr.length
-        ? '<ul class="cols">' + cr.map((c) => '<li>' + esc(c.name) + '</li>').join('') + '</ul>' : '', 'No creatures listed');
+        ? '<ul class="cols">' + cr.map((c) => '<li>' + esc(c.name) + (c.level != null ? ' <span class="coord">Lv ' + c.level + '</span>' : '') + '</li>').join('') + '</ul>' : '', 'No creatures listed');
       // shops
       const sp = a.shopSpots || [];
       const shopBody = sp.length
@@ -972,7 +972,16 @@
   // ---------------------------------------------------------------- start
   renderLegend();
   wire();
-  renderPage(state.page);
+  // "#area=Name" in the address opens the map on that area (the Sigmastorm Helper links here with the area you are in)
+  const openLinked = () => {
+    const m = /^#area=(.+)$/.exec(location.hash);
+    if (!m) return;
+    let name = '';
+    try { name = decodeURIComponent(m[1]); } catch (e) { return; }
+    if (Object.prototype.hasOwnProperty.call(byName, name)) { hideCard(); goTo(name); }
+  };
+  renderPage(state.page).then(openLinked);
+  window.addEventListener('hashchange', openLinked);
   $('#foot').innerHTML = 'A Path Finder tool for <a href="https://www.sigmastorm.com/" target="_blank" rel="noopener">Sigmastorm</a>, ' +
     'inspired by the <a href="https://cristimirt.github.io/fspathfinder/" target="_blank" rel="noopener">Fallen Sword Path Finder</a>. ' +
     'Not affiliated with Hunted Cow Studios.';

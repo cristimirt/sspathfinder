@@ -2,6 +2,7 @@
 //   node tools/build-data.js
 // Inputs  (data/raw): guide.json  (guide.sigmastorm.com: area list + the tile map of every area)
 //                     wiki.json   (sigmastorm2.fandom.com: AreaHeader template of every page in Category:Areas)
+//                     entities.json (the game's Official Guide, Entities: every creature with its level)
 // Output  (site):     data.js     ->  window.SSAR = { built, pages, worlds, areas }
 //                     route.json  ->  routing data only
 const fs = require('fs');
@@ -13,6 +14,9 @@ const guide = JSON.parse(fs.readFileSync(path.join(rawDir, 'guide.json'), 'utf8'
 const wikiRaw = JSON.parse(fs.readFileSync(path.join(rawDir, 'wiki.json'), 'utf8')).pages;
 
 const norm = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
+// the creatures' levels, from the game's Official Guide: [id, name, level]
+const entityLevel = {};
+JSON.parse(fs.readFileSync(path.join(rawDir, 'entities.json'), 'utf8')).entities.forEach(([, name, level]) => { entityLevel[norm(name)] = level; });
 const clean = (s) => String(s).replace(/\\/g, '').replace(/\s+/g, ' ').trim();
 
 const PAGE_GROUP = 100; // one menu group per 100 levels
@@ -51,6 +55,15 @@ Object.keys(guide.data).forEach((id) => {
 // ---- wiki: level, stairs / stores with tiles, missions, creatures
 const wikiLink = (s) => { const m = s.match(/\[\[([^\]|]+)(?:\|[^\]]*)?\]\]/); return m ? clean(m[1]) : null; };
 const wikiBy = {};
+// A link to a picture ("File:Name.jpg") stands for the creature it shows: mostly its name is linked too, once is enough.
+function addCreature(a, link) {
+  const name = link && link.replace(/^(?:File|Image):\s*(.*?)\.(?:jpe?g|png|gif)$/i, '$1');
+  if (!name || name === 'Entity Name Here' || a.creatures.some((c) => norm(c.name) === norm(name))) return;
+  const c = { name, rank: '', race: '' };
+  const level = entityLevel[norm(name)];
+  if (level != null) c.level = level;
+  a.creatures.push(c);
+}
 Object.keys(wikiRaw).forEach((title) => { wikiBy[norm(title)] = { title, text: wikiRaw[title] }; });
 let wikiHit = 0;
 areas.forEach((a) => {
@@ -68,18 +81,12 @@ areas.forEach((a) => {
   // missions: lines that start with a single colon are the missions; "::" lines say where one starts
   (sec.missions || []).forEach((l) => {
     if (/^\s*::/.test(l)) return;
-    const t = wikiLink(l);
+    // the first link that is not a picture: a mission line may start with one
+    const t = (l.match(/\[\[[^\]]+\]\]/g) || []).map(wikiLink).find((x) => x && !/^(?:File|Image):/i.test(x));
     if (t && a.quests.indexOf(t) === -1) a.quests.push(t);
   });
-  (sec.entities || []).forEach((l) => {
-    const t = wikiLink(l);
-    if (t && !a.creatures.some((c) => c.name === t)) a.creatures.push({ name: t, rank: '', race: '' });
-    // several entities may share a line
-    (l.match(/\[\[[^\]]+\]\]/g) || []).slice(1).forEach((x) => {
-      const n = wikiLink(x);
-      if (n && !a.creatures.some((c) => c.name === n)) a.creatures.push({ name: n, rank: '', race: '' });
-    });
-  });
+  // several entities may share a line, often a picture and then the name
+  (sec.entities || []).forEach((l) => (l.match(/\[\[[^\]]+\]\]/g) || []).forEach((x) => addCreature(a, wikiLink(x))));
 });
 
 // A bank is a building you keep Credits in. The guide names them differently everywhere (Bank, Vault, Savings, "Credit Core"...)
@@ -238,6 +245,7 @@ const routeOut = {
   areas: areas.map((a) => {
     const r = { name: a.name, kind: a.kind, level: a.level, guideId: a.guideId };
     if (a.world) r.world = a.world;
+    if (a.wikiTitle && a.wikiTitle !== a.name) r.wiki = a.wikiTitle; // the area's page in the wiki is named differently
     if (a.event) r.event = 1;
     r.stairs = a.stairs.map((s) => { const o = { to: s.to, x: s.x, y: s.y }; if (s.arrive) o.arrive = s.arrive; return o; });
     r.portals = a.portals || [];

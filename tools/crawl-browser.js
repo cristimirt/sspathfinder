@@ -49,6 +49,23 @@ async function crawlGuide() {
   await Promise.all(Array.from({ length: 6 }, worker));
 }
 
+/* ---- 3. on https://www.sigmastorm.com (logged in): the Official Guide's creatures. Post to .../entities with t.name =
+   '{"entities":' + JSON.stringify(window.entities) + ',"_":"' ------------------------------------------------------------- */
+async function crawlEntities() {
+  window.entities = [];
+  const token = document.querySelector('meta[name="csrf-token"]').content;
+  for (let page = 1; ; page++) {
+    const h = await fetch('index.php?cmd=guide&section=entities&sort=level&page=' + page + '&_csrf=' + token).then((r) => r.text());
+    let fresh = 0;
+    new DOMParser().parseFromString(h, 'text/html').querySelectorAll('table.guide-results tbody tr').forEach((tr) => {
+      const a = tr.querySelector('a');
+      const id = +a.getAttribute('href').match(/[?&]id=(\d+)/)[1];
+      if (!window.entities.some((e) => e[0] === id)) { fresh++; window.entities.push([id, a.textContent.trim(), +tr.cells[1].textContent.trim()]); }
+    });
+    if (!fresh) break;
+  }
+}
+
 /* ---- 2. on https://sigmastorm2.fandom.com/wiki/Category:Areas ----------------------------------------------------------- */
 async function crawlWiki() {
   window.wiki = {};

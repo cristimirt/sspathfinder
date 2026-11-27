@@ -453,6 +453,7 @@
       '<div class="it"><svg class="lsample" width="34" height="10" aria-hidden="true"><line class="sample" x1="1" y1="5" x2="33" y2="5"/></svg><span><b>Solid line</b> &mdash; stairs between two areas</span></div>' +
       '<div class="it"><svg class="lsample" width="34" height="10" aria-hidden="true"><line class="sample exit" x1="1" y1="5" x2="33" y2="5"/></svg><span><b>Dotted line</b> &mdash; to or from a sector map (leave the area / enter it from the sector map)</span></div>' +
       mini('realm ghost', '<b>Faded</b> &mdash; belongs to another master realm or page; shown only to say where a connection leads', 'rgb(' + rgbStr(levelRGB(20)) + ')', 'Name') +
+      '<div class="it"><span><b>Creature names</b>: <span class="cr-champion">Champion</span>, <span class="cr-elite">Elite</span>, <span class="cr-hk">HK</span>, <span class="cr-behemoth">Behemoth</span></span></div>' +
       '<div class="it"><div id="lvBar"></div><span>Minimum <b>level</b> (1 &ndash; 440). The levels on this page get the wide middle part.</span></div>';
     renderLevelBar();
   }
@@ -473,6 +474,11 @@
   };
   const coord = (x, y) => (x != null && y != null ? '<span class="coord">(' + x + ',' + y + ')</span>' : '');
 
+  // The end of a creature's name says its kind; the colours (style.css) are the Sigmastorm Helper's. Normal ones stay as they are.
+  const creatureHTML = (name) => {
+    const m = /(?:\((Champion|Elite|HK|Behemoth)\)|(?:^|\s)(HK))\s*$/i.exec(name);
+    return m ? '<span class="cr-' + (m[1] || m[2]).toLowerCase() + '">' + esc(name) + '</span>' : esc(name);
+  };
   function questHTML(q) {
     return '<li>' + esc(q) + '</li>';
   }
@@ -496,7 +502,7 @@
       // creatures
       const cr = a.creatures || [];
       h += section('Creatures (' + cr.length + ')', '', cr.length
-        ? '<ul class="cols">' + cr.map((c) => '<li>' + esc(c.name) + (c.level != null ? ' <span class="coord">Lv ' + c.level + '</span>' : '') + '</li>').join('') + '</ul>' : '', 'No creatures listed');
+        ? '<ul class="cols">' + cr.map((c) => '<li>' + creatureHTML(c.name) + (c.level != null ? ' <span class="clv">Lv ' + c.level + '</span>' : '') + (c.race ? ' <span class="race">' + esc(c.race) + '</span>' : '') + '</li>').join('') + '</ul>' : '', 'No creatures listed');
       // shops
       const sp = a.shopSpots || [];
       const shopBody = sp.length
@@ -823,10 +829,13 @@
 
     // find realms by the creatures that live there, listed by level
     const crBox = $('#creatures');
-        const crName = $('#crName');
+    const crRace = $('#crRace');
+    const crName = $('#crName');
     const realms = D.areas.filter((a) => a.kind === 'realm' && a.creatures && a.creatures.length);
+    const races = [...new Set(realms.flatMap((a) => a.creatures.map((c) => c.race)).filter(Boolean))].sort();
+    crRace.innerHTML = '<option value="">Any classification</option>' + races.map((r) => '<option>' + esc(r) + '</option>').join('');
     const crDraw = () => {
-      const race = '';
+      const race = crRace.value;
       const nm = norm(crName.value);
       const hit = [];
       realms.forEach((a) => {
@@ -836,8 +845,8 @@
       hit.sort((x, y) => x.a.level - y.a.level || x.a.name.localeCompare(y.a.name));
       $('#crCount').textContent = hit.length ? hit.length + ' area' + (hit.length === 1 ? '' : 's') : '';
       $('#crList').innerHTML = hit.length ? hit.map((h, i) => '<li data-n="' + esc(h.a.name) + '"><span class="id">Lv ' + h.a.level + '</span><span class="nm">' + esc(h.a.name) + '</span><span class="lv">' + esc(h.a.world) + '</span>' +
-        '<span class="mt">' + esc(h.m.slice(0, 4).map((c) => c.name).join(', ')) + (h.m.length > 4 ? ' +' + (h.m.length - 4) + ' more' : '') + '</span></li>').join('')
-        : '<li class="none">' + (race || nm ? 'No area has such creatures listed.' : 'Type a creature name.') + '</li>';
+        '<span class="mt">' + h.m.map((c) => creatureHTML(c.name) + (c.level != null ? ' (Lv ' + c.level + ')' : '')).join(', ') + '</span></li>').join('')
+        : '<li class="none">' + (race || nm ? 'No area has such creatures listed.' : 'Pick a classification or type a creature name.') + '</li>';
     };
     const showCreatures = (on) => {
       crBox.hidden = !on;
@@ -845,7 +854,8 @@
       if (on) { crDraw(); crName.focus(); }
     };
     $('#creatureBtn').addEventListener('click', () => showCreatures(crBox.hidden));
-        crName.addEventListener('input', crDraw);
+    crRace.addEventListener('change', crDraw);
+    crName.addEventListener('input', crDraw);
     $('#crList').addEventListener('click', (e) => { const li = e.target.closest('li[data-n]'); if (li) { hideCard(); unfocus(); goTo(li.dataset.n); } });
 
     const map = $('#map');

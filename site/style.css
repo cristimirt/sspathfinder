@@ -195,7 +195,7 @@ button.ghost { background: transparent; }
 #crList .nm { font-weight: 600; }
 #crList .lv { color: var(--dim); font-size: 12px; align-self: center; }
 #crList .mt { grid-column: 2 / 4; color: var(--dim); font-size: 12px; }
-#crList .none { cursor: default; color: var(--dim); }
+#crList li.none { display: block; cursor: default; color: var(--dim); }
 #legendBtn, #resetBtn { margin-left: 8px; }
 .node { -webkit-touch-callout: none; }
 .node.dragging { cursor: grabbing; transform: none; transition: none; z-index: 20; box-shadow: 0 0 0 2px var(--gold), 0 12px 24px rgba(0,0,0,.6); }
@@ -324,6 +324,11 @@ h4 .ico, #legend .ico { width: 16px; height: 16px; } h4 .ico img, h4 .ico svg, #
 #card .epic { color: var(--epic); }
 #card .evt { color: var(--evt); }
 #card .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+#card .race { color: var(--dim); }
+#card .clv { font-size: 11px; font-weight: 600; color: var(--gold); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* creature kinds, in the Sigmastorm Helper's default colours */
+.cr-champion { color: #c0c6cc; } .cr-elite { color: #b57bff; } .cr-hk { color: #ff5a5a; } .cr-behemoth { color: #ffff40; }
+#legend .it span.cr-champion { color: #c0c6cc; } #legend .it span.cr-elite { color: #b57bff; } #legend .it span.cr-hk { color: #ff5a5a; } #legend .it span.cr-behemoth { color: #ffff40; }
 #card .none { color: var(--dim); font-style: italic; }
 #card .acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 #card .acts button, #card .acts a { padding: 4px 10px; font-size: 12px; border-radius: 7px; text-decoration: none; border: 1px solid var(--line); background: var(--panel); color: var(--text); }

@@ -2,7 +2,7 @@
 //   node tools/build-data.js
 // Inputs  (data/raw): guide.json  (guide.sigmastorm.com: area list + the tile map of every area)
 //                     wiki.json   (sigmastorm2.fandom.com: AreaHeader template of every page in Category:Areas)
-//                     entities.json (the game's Official Guide, Entities: every creature with its level)
+//                     entities.json (the game's Official Guide, Entities: every creature with its level and classification)
 // Output  (site):     data.js     ->  window.SSAR = { built, pages, worlds, areas }
 //                     route.json  ->  routing data only
 const fs = require('fs');
@@ -14,9 +14,9 @@ const guide = JSON.parse(fs.readFileSync(path.join(rawDir, 'guide.json'), 'utf8'
 const wikiRaw = JSON.parse(fs.readFileSync(path.join(rawDir, 'wiki.json'), 'utf8')).pages;
 
 const norm = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
-// the creatures' levels, from the game's Official Guide: [id, name, level]
-const entityLevel = {};
-JSON.parse(fs.readFileSync(path.join(rawDir, 'entities.json'), 'utf8')).entities.forEach(([, name, level]) => { entityLevel[norm(name)] = level; });
+// the creatures' levels and classifications, from the game's Official Guide: [id, name, level, classification]
+const entityBy = {};
+JSON.parse(fs.readFileSync(path.join(rawDir, 'entities.json'), 'utf8')).entities.forEach(([, name, level, race]) => { entityBy[norm(name)] = { level, race }; });
 const clean = (s) => String(s).replace(/\\/g, '').replace(/\s+/g, ' ').trim();
 
 const PAGE_GROUP = 100; // one menu group per 100 levels
@@ -29,6 +29,8 @@ const EVENT_NAME = /^SF .* Arena$/;
 const MASTER_ALIAS = {};
 // Areas that are claimed by several master realms (or none) are filed by hand here: area -> master realm.
 const WORLD_OVERRIDE = {};
+// creature names the wiki spells wrong
+const CREATURE_ALIAS = { 'Blind Tachyor': 'Blind Trachyor', 'Gorrslurr Guardian (Elite)': 'Gorslurr Guardian (Elite)' };
 
 // ---- guide: areas and their tile maps
 const levelById = {};
@@ -57,11 +59,12 @@ const wikiLink = (s) => { const m = s.match(/\[\[([^\]|]+)(?:\|[^\]]*)?\]\]/); r
 const wikiBy = {};
 // A link to a picture ("File:Name.jpg") stands for the creature it shows: mostly its name is linked too, once is enough.
 function addCreature(a, link) {
-  const name = link && link.replace(/^(?:File|Image):\s*(.*?)\.(?:jpe?g|png|gif)$/i, '$1');
+  let name = link && link.replace(/^(?:File|Image):\s*(.*?)\.(?:jpe?g|png|gif)$/i, '$1');
+  name = CREATURE_ALIAS[name] || name;
   if (!name || name === 'Entity Name Here' || a.creatures.some((c) => norm(c.name) === norm(name))) return;
   const c = { name, rank: '', race: '' };
-  const level = entityLevel[norm(name)];
-  if (level != null) c.level = level;
+  const e = entityBy[norm(name)];
+  if (e) { c.level = e.level; c.race = e.race; }
   a.creatures.push(c);
 }
 Object.keys(wikiRaw).forEach((title) => { wikiBy[norm(title)] = { title, text: wikiRaw[title] }; });

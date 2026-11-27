@@ -54,16 +54,22 @@ async function crawlGuide() {
 async function crawlEntities() {
   window.entities = [];
   const token = document.querySelector('meta[name="csrf-token"]').content;
-  for (let page = 1; ; page++) {
-    const h = await fetch('index.php?cmd=guide&section=entities&sort=level&page=' + page + '&_csrf=' + token).then((r) => r.text());
-    let fresh = 0;
-    new DOMParser().parseFromString(h, 'text/html').querySelectorAll('table.guide-results tbody tr').forEach((tr) => {
-      const a = tr.querySelector('a');
-      const id = +a.getAttribute('href').match(/[?&]id=(\d+)/)[1];
-      if (!window.entities.some((e) => e[0] === id)) { fresh++; window.entities.push([id, a.textContent.trim(), +tr.cells[1].textContent.trim()]); }
-    });
-    if (!fresh) break;
+  const get = (query) => fetch('index.php?cmd=guide&section=entities&sort=level' + query + '&_csrf=' + token).then((r) => r.text())
+    .then((h) => new DOMParser().parseFromString(h, 'text/html'));
+  // only the list's "Classification" filter says what a creature is: crawl the list once per classification
+  const classes = [...(await get('')).querySelectorAll('select[name="class"] option')].filter((o) => o.value !== '');
+  for (const o of classes) {
+    for (let page = 1; ; page++) {
+      let fresh = 0;
+      (await get('&class=' + o.value + '&page=' + page)).querySelectorAll('table.guide-results tbody tr').forEach((tr) => {
+        const a = tr.querySelector('a');
+        const m = a && a.getAttribute('href').match(/[?&]id=(\d+)/);
+        if (m && !window.entities.some((e) => e[0] === +m[1])) { fresh++; window.entities.push([+m[1], a.textContent.trim(), +tr.cells[1].textContent.trim(), o.textContent.trim()]); }
+      });
+      if (fresh < 25) break;
+    }
   }
+  window.entities.sort((x, y) => x[2] - y[2] || x[0] - y[0]);
 }
 
 /* ---- 2. on https://sigmastorm2.fandom.com/wiki/Category:Areas ----------------------------------------------------------- */
